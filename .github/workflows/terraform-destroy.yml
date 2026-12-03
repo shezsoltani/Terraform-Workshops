@@ -1,0 +1,41 @@
+# Name des Destroy-Workflows in der GitHub-Actions-Uebersicht
+name: Terraform Destroy
+
+# Erlaubt ausschliesslich den manuellen Start ueber den "Run workflow"-Button in GitHub
+on:
+  workflow_dispatch:
+
+jobs:
+  terraform-destroy:
+    name: Infrastruktur abbauen
+    runs-on: ubuntu-latest
+
+    # Fuehrt alle Terraform-Befehle direkt im Ordner workshop-3 aus
+    defaults:
+      run:
+        working-directory: workshop-3
+
+    # Uebergibt die temporaeren AWS Academy Session-Zugangsdaten aus den GitHub Secrets an den Runner
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+
+    steps:
+      # Laedt den aktuellen Stand des Repositories auf den GitHub-Runner
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      # Installiert die Terraform-CLI und hinterlegt den API-Token fuer Terraform Cloud
+      - name: Terraform einrichten
+        uses: hashicorp/setup-terraform@v3
+        with:
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      # Verbindet sich mit dem bestehenden State in Terraform Cloud
+      - name: Terraform Init
+        run: terraform init
+
+      # Entfernt alle verwalteten AWS-Ressourcen aus dem Remote-State ohne interaktive Rueckfrage
+      - name: Terraform Destroy
+        run: terraform destroy -auto-approve -input=false
